@@ -126,9 +126,61 @@ function heightDescription(p,v){const h=Number.isFinite(p.alt)?p.alt:null;return
 let heightAnchor=null;
 function heightPanel(){heightEnabled=true;const p=activePoint();heightAnchor={...p,isGPS:p===fix};openModal('height','Height information','Yükseklik bilgisi');note($('modal-content'),T('DEM is terrain elevation, not a measured orthometric height. Geoid grid is not included in the Android source.','DEM arazi yüksekliğidir, ölçülmüş ortometrik yükseklik değildir. Android kaynağında jeoit grid verisi bulunmuyor.'));const gen=++heightRequest;result(heightDescription(p,MRHeight.cached(p)));if(!MRHeight.cached(p))MRHeight.query(p).then(v=>{if(modal==='height'&&gen===heightRequest)result(heightDescription(p,v));refreshCoords()}).catch(e=>{if(modal==='height'&&gen===heightRequest)result(heightDescription(p,null)+'\n'+(MRHeight.configured?T('DEM service unavailable','DEM servisine ulaşılamadı'):T('Configure a licensed DEM service.','Lisanslı DEM servisi tanımlanmalı.')))});mAction('Close','Kapat',closeModal,'secondary')}
 function scheduleHeight(){clearTimeout(heightTimer);heightTimer=setTimeout(()=>{const p={...activePoint()};MRHeight.query(p).then(()=>{heightError='';refreshCoords()}).catch(()=>{if(MRHeight.key(activePoint())===MRHeight.key(p))heightError=T('DEM unavailable','DEM yok');refreshCoords()})},800)}
-function gnssPanel(){openModal('gnss','GNSS / Location quality','GNSS / Konum kalitesi');renderGNSS();note($('modal-content'),T('Web location API does not expose satellite count, constellations, C/N0, azimuth/elevation or DOP. These native Android fields cannot be calculated from browser location fixes.','Web konum API’si uydu sayısı, uydu sistemleri, C/N0, azimut/yükseklik açısı veya DOP sunmaz. Android’deki bu alanlar tarayıcı konumundan hesaplanamaz.'));mAction('Restart location','Konumu yenile',()=>startLocation(true),'red');mAction('Close','Kapat',closeModal,'secondary')}
-function renderGNSS(){if(modal!=='gnss')return;result(!fix?T('No location fix.','Konum çözümü yok.'):[T('Latitude','Enlem')+': '+fix.lat.toFixed(8),T('Longitude','Boylam')+': '+fix.lon.toFixed(8),T('Horizontal accuracy','Yatay doğruluk')+': ±'+fix.acc.toFixed(1)+' m',T('Vertical accuracy','Düşey doğruluk')+': '+(fix.vAcc==null?'—':'±'+fix.vAcc.toFixed(1)+' m'),'h: '+(fix.alt==null?'—':fix.alt.toFixed(2)+' m'),T('Speed','Hız')+': '+(fix.speed==null?'—':(fix.speed*3.6).toFixed(1)+' km/h'),T('Heading','Yön')+': '+(fix.heading==null?'—':fix.heading.toFixed(1)+'°'),T('Fix age','Konum yaşı')+': '+Math.max(0,(Date.now()-fix.time)/1000).toFixed(1)+T(' s',' sn'),'',stale()?T('Outdated position','Eski konum'):T('Live location','Canlı konum')].join('\n'))}
-function infoPanel(){openModal('info','MapRoam Info','MapRoam Bilgi');note($('modal-content'),T('MapRoam • PWA 0.3.1 Beta\nField mapping and coordinate tools. On iPhone: Safari → Share → Add to Home Screen (HTTPS). KML/KMZ is processed on the device. Stored points and drawings can be exported to Files; deleting site data removes them. GPS refresh depends on the OS/browser. Offline basemap tiles are not included. Phone location is not survey-grade.','MapRoam • PWA 0.3.1 Beta\nArazi haritası ve koordinat araçları. iPhone: Safari → Paylaş → Ana Ekrana Ekle (HTTPS). KML/KMZ cihazda işlenir. Nokta ve çizimleri Dosyalar’a aktarabilirsiniz; site verisi silinirse kayıtlar da silinir. Konum yenilemesi işletim sistemi/tarayıcıya bağlıdır. Çevrimdışı harita karoları paketli değildir. Telefon konumu jeodezik ölçü doğruluğu sağlamaz.'));mAction('Close','Kapat',closeModal,'secondary')}
+let gnssOrbitBox=null,gnssFixBox=null,gnssOrbitState='loading',gnssLastRender=0,gnssLastLoad=0,gnssSkyOpen=false;
+function gnssPanel(){
+ openModal('gnss','GNSS Quality','GNSS Kalitesi');
+ const c=$('modal-content');
+ gnssOrbitBox=note(c,'','gnss-card');
+ gnssFixBox=note(c,'','gnss-card');
+ note(c,T('Estimated satellite visibility is calculated from orbital elements, not signals received by your phone. Terrain, buildings and satellite health are not verified. DOP uses a separate clock term for each navigation system (SBAS excluded).','Tahmini uydu görünürlüğü yörünge elemanlarından hesaplanır; telefonun aldığı sinyaller değildir. Arazi, binalar ve uydu sağlık durumu doğrulanmaz. DOP hesabında her navigasyon sistemi için ayrı saat terimi kullanılır (SBAS hariç).'),'muted');
+ mAction('Refresh','Yenile',()=>{startLocation(true);updateGNSSCatalogue();gnssLastRender=0;renderGNSS()},'red');
+ mAction('Close','Kapat',closeModal,'secondary');
+ gnssSkyOpen=false;gnssLastRender=0;renderGNSS();
+}
+function updateGNSSCatalogue(){
+ gnssLastLoad=Date.now();
+ if(typeof MRGNSS==='undefined'){gnssOrbitState='error';gnssLastRender=0;return}
+ MRGNSS.load().then(c=>{gnssOrbitState=c?'ready':'error';gnssLastRender=0;if(modal==='gnss')renderGNSS()}).catch(()=>{gnssOrbitState='error';gnssLastRender=0;if(modal==='gnss')renderGNSS()});
+}
+function renderGNSS(){
+ if(modal!=='gnss'||!gnssOrbitBox||!gnssFixBox)return;
+ gnssFixBox.textContent=[T('PHONE LOCATION QUALITY','TELEFON KONUM KALİTESİ'),fix?T('Horizontal accuracy','Yatay doğruluk')+': ±'+fix.acc.toFixed(1)+' m':T('Waiting for location…','Konum bekleniyor…'),T('Vertical accuracy','Düşey doğruluk')+': '+(fix?.vAcc==null?'—':'±'+fix.vAcc.toFixed(1)+' m'),T('Altitude','Yükseklik')+': '+(fix?.alt==null?'—':fix.alt.toFixed(2)+' m'),T('Fix age','Konum yaşı')+': '+(fix?Math.max(0,(Date.now()-fix.time)/1000).toFixed(1)+T(' s',' sn'):'—'),T('Satellites received / used','Alınan / kullanılan uydu')+': —', 'C/N0: —',T('Receiver satellite data is not provided by browsers.','Tarayıcı gerçek alıcı uydu verisini sunmaz.')].join('\n');
+ const now=Date.now();
+ if(now-gnssLastLoad>15*60000)updateGNSSCatalogue();
+ if(now-gnssLastRender<5000)return;gnssLastRender=now;
+ if(typeof MRGNSS==='undefined'||!MRGNSS.catalogue){gnssOrbitBox.textContent=T('PREDICTED SKY VISIBILITY','TAHMİNİ UYDU GÖRÜNÜRLÜĞÜ')+'\n'+(gnssOrbitState==='error'?T('Orbital data unavailable. Check internet and retry.','Yörünge verisi alınamadı. İnterneti kontrol edip yeniden deneyin.'):T('Loading orbital data…','Yörünge verileri yükleniyor…'));return}
+ if(!fix){gnssOrbitBox.textContent=T('PREDICTED SKY VISIBILITY','TAHMİNİ UYDU GÖRÜNÜRLÜĞÜ')+'\n'+T('Waiting for your location.','Konumunuz bekleniyor.');return}
+ try{
+  const d=MRGNSS.predict(MRGNSS.catalogue,fix.lat,fix.lon);
+  if(!d||!d.usable){gnssOrbitBox.textContent=T('No current orbital data.','Güncel yörünge verisi yok.');return}
+  gnssOrbitBox.replaceChildren();
+  note(gnssOrbitBox,T('PREDICTED SKY VISIBILITY','TAHMİNİ UYDU GÖRÜNÜRLÜĞÜ'),'gnss-heading');
+  note(gnssOrbitBox,d.horizon+'  '+T('above horizon','ufuk üzerinde')+'  ·  '+d.mask+'  ≥ 10°','gnss-total');
+  const table=document.createElement('table');table.className='gnss-table';const hdr=document.createElement('tr');
+  for(const h of [T('System','Sistem'),'≥ 0°','≥ 10°']){const td=document.createElement('th');td.textContent=h;hdr.append(td)}table.append(hdr);
+  for(const k of MRGNSS.SYSTEMS){const a=d.counts[k],r=document.createElement('tr');for(const v of [k,a.available?a.horizon:'—',a.available?a.mask:'—']){const td=document.createElement('td');td.textContent=String(v);r.append(td)}table.append(r)}gnssOrbitBox.append(table);
+  const f=x=>Number.isFinite(x)?x.toFixed(2):'—';
+  note(gnssOrbitBox,T('Predicted DOP (≥ 10°)','Tahmini DOP (≥ 10°)')+'\nPDOP '+f(d.dop?.pdop)+'  ·  HDOP '+f(d.dop?.hdop)+'  ·  VDOP '+f(d.dop?.vdop),'gnss-dop');
+  const details=document.createElement('details');details.className='gnss-sky';details.open=gnssSkyOpen;
+  details.addEventListener('toggle',()=>{gnssSkyOpen=details.open});
+  const summary=document.createElement('summary');summary.textContent=T('Sky plot / satellite angles','Gökyüzü grafiği / uydu açıları');details.append(summary);
+  const cv=document.createElement('canvas');cv.width=360;cv.height=360;cv.className='gnss-skyplot';details.append(cv);
+  if(typeof cv.getContext==='function'){
+   const g=cv.getContext('2d');if(g){
+    const cx=180,cy=180,r=151,colors={GPS:'#55b8ff',GLONASS:'#ff715c',Galileo:'#ffd760',BeiDou:'#70df9f',QZSS:'#d2a5ff',NavIC:'#ffa955',SBAS:'#e0e8ee'};
+    g.fillStyle='#141e25';g.fillRect(0,0,360,360);g.strokeStyle='#667783';g.lineWidth=1;g.font='13px system-ui';g.textAlign='center';g.fillStyle='#d8e7ef';
+    for(const el of [0,10,30,60]){const a=r*(90-el)/90;g.beginPath();g.arc(cx,cy,a,0,2*Math.PI);g.stroke();if(el!==0)g.fillText(el+'°',cx+4,cy+a-3)}
+    g.beginPath();g.moveTo(cx-r,cy);g.lineTo(cx+r,cy);g.moveTo(cx,cy-r);g.lineTo(cx,cy+r);g.stroke();g.fillText(T('N','K'),cx,18);g.fillText(T('S','G'),cx,351);g.fillText(T('E','D'),346,cy+5);g.fillText(T('W','B'),14,cy+5);
+    for(const a of d.visible){const t=a.az*Math.PI/180,k=r*(90-a.el)/90;g.beginPath();g.arc(cx+k*Math.sin(t),cy-k*Math.cos(t),4.5,0,2*Math.PI);g.fillStyle=colors[a.kind]||'#fff';g.fill();g.strokeStyle='#18232a';g.stroke()}
+   }
+  }
+  const list=note(details,d.visible.slice().sort((a,b)=>a.kind.localeCompare(b.kind)||b.el-a.el).map(a=>a.kind+' · '+a.name+' | '+T('Az','Az')+' '+a.az.toFixed(0)+'° · '+T('El','Yük')+' '+a.el.toFixed(0)+'°').join('\n'),'gnss-satlist');
+  gnssOrbitBox.append(details);
+  const stamp=new Date(d.latest).toISOString().slice(0,16).replace('T',' ')+' UTC';
+  note(gnssOrbitBox,T('Orbit data: CelesTrak (via Satvisor mirror)','Yörünge verisi: CelesTrak (Satvisor aynası)')+'\n'+T('Latest epoch','En yeni epok')+': '+stamp+'\n'+T('Valid catalogue','Geçerli katalog')+': '+d.usable+' · '+T('Excluded / expired','Hariç / eski')+': '+d.excluded+(stale()?'\n'+T('Using last known position.','Son alınan konum kullanılıyor.'):'')+(now-d.latest>48*3600000?'\n'+T('Warning: orbit catalogue is ageing.','Uyarı: yörünge verisi eski.'):'')+(MRGNSS.catalogue.source!=='online'?'\n'+T('Using cached / bundled data.','Önbellek / paket verisi kullanılıyor.') : ''),'muted');
+ }catch{gnssOrbitBox.textContent=T('Orbit calculation failed.','Yörünge hesabı başarısız.')}
+}
+function infoPanel(){openModal('info','MapRoam Info','MapRoam Bilgi');note($('modal-content'),T('MapRoam • PWA 0.3.2 Beta\nField mapping and coordinate tools. On iPhone: Safari → Share → Add to Home Screen (HTTPS). KML/KMZ is processed on the device. Stored points and drawings can be exported to Files; deleting site data removes them. GPS refresh depends on the OS/browser. Offline basemap tiles are not included. Phone location is not survey-grade.','MapRoam • PWA 0.3.2 Beta\nArazi haritası ve koordinat araçları. iPhone: Safari → Paylaş → Ana Ekrana Ekle (HTTPS). KML/KMZ cihazda işlenir. Nokta ve çizimleri Dosyalar’a aktarabilirsiniz; site verisi silinirse kayıtlar da silinir. Konum yenilemesi işletim sistemi/tarayıcıya bağlıdır. Çevrimdışı harita karoları paketli değildir. Telefon konumu jeodezik ölçü doğruluğu sağlamaz.'));mAction('Close','Kapat',closeModal,'secondary')}
 const yieldUI=()=>new Promise(r=>setTimeout(r,0));
 function kmlPanel(){openPanel('kml','KML / KMZ','KML / KMZ');const counts={point:0,line:0,polygon:0};for(const f of imports)for(const i of f.items)counts[i.type]++;say(T('Files: ','Dosya: ')+imports.length+' · '+counts.point+' '+T('points','nokta')+' · '+counts.line+' '+T('lines','çizgi')+' · '+counts.polygon+' '+T('areas','alan'));action('Load files','Dosya yükle',()=>{$('files').value='';$('files').click()},'green').disabled=busy;action('Zoom all','Tümüne yaklaş',()=>{const b=L.latLngBounds();for(const f of imports)if(map.hasLayer(f.layer))b.extend(f.layer.getBounds());if(b.isValid())fitBounds(b)}).disabled=busy;action('Clear KML','KML sil',()=>{if(imports.length&&confirm(T('Remove all loaded KML layers?','Tüm KML katmanları silinsin mi?'))){imports.forEach(f=>f.layer.remove());imports.length=0;kmlPanel()}},'danger').disabled=busy;for(const f of imports){const r=row($('detail'),'item-row'),c=document.createElement('input');c.type='checkbox';c.checked=map.hasLayer(f.layer);c.onchange=()=>c.checked?f.layer.addTo(map):f.layer.remove();c.setAttribute('aria-label',T('Show layer','Katmanı göster'));const n=safeNode(f.name+' ('+f.items.length+')');n.className='item-name';r.append(c,n);btn(r,'Zoom','Yaklaş',()=>{if(!map.hasLayer(f.layer)){f.layer.addTo(map);c.checked=true}fitBounds(f.layer.getBounds())},'secondary small');btn(r,'KML','KML',()=>exportItems(f.items,'kml',f.name.replace(/\.[^.]+$/,'')),'green small');btn(r,'Delete','Sil',()=>{f.layer.remove();imports.splice(imports.indexOf(f),1);kmlPanel()},'danger small').disabled=busy}}
 function fitBounds(b){stopFollow();if(b.isValid())map.fitBounds(b,{maxZoom:19,paddingTopLeft:[24,Math.min(map.getSize().y*.45,($('top').offsetHeight||125)+20)],paddingBottomRight:[24,35],animate:false})}
