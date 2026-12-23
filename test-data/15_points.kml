@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>MapRoam test: 15 points</name>
+<Placemark><name>P001</name><Point><coordinates>32.85300000,39.91500000,0</coordinates></Point></Placemark>
+<Placemark><name>P002</name><Point><coordinates>32.85350000,39.91500000,0</coordinates></Point></Placemark>
+<Placemark><name>P003</name><Point><coordinates>32.85400000,39.91500000,0</coordinates></Point></Placemark>
+<Placemark><name>P004</name><Point><coordinates>32.85450000,39.91500000,0</coordinates></Point></Placemark>
+<Placemark><name>P005</name><Point><coordinates>32.85500000,39.91500000,0</coordinates></Point></Placemark>
+<Placemark><name>P006</name><Point><coordinates>32.85300000,39.91550000,0</coordinates></Point></Placemark>
+<Placemark><name>P007</name><Point><coordinates>32.85350000,39.91550000,0</coordinates></Point></Placemark>
+<Placemark><name>P008</name><Point><coordinates>32.85400000,39.91550000,0</coordinates></Point></Placemark>
+<Placemark><name>P009</name><Point><coordinates>32.85450000,39.91550000,0</coordinates></Point></Placemark>
+<Placemark><name>P010</name><Point><coordinates>32.85500000,39.91550000,0</coordinates></Point></Placemark>
+<Placemark><name>P011</name><Point><coordinates>32.85300000,39.91600000,0</coordinates></Point></Placemark>
+<Placemark><name>P012</name><Point><coordinates>32.85350000,39.91600000,0</coordinates></Point></Placemark>
+<Placemark><name>P013</name><Point><coordinates>32.85400000,39.91600000,0</coordinates></Point></Placemark>
+<Placemark><name>P014</name><Point><coordinates>32.85450000,39.91600000,0</coordinates></Point></Placemark>
+<Placemark><name>P015</name><Point><coordinates>32.85500000,39.91600000,0</coordinates></Point></Placemark>
+<Placemark><name>Test Line</name><LineString><coordinates>32.853,39.915 32.855,39.915 32.855,39.916</coordinates></LineString></Placemark>
+<Placemark><name>Test Area</name><Polygon><outerBoundaryIs><LinearRing><coordinates>32.853,39.915 32.855,39.915 32.855,39.916 32.853,39.916 32.853,39.915</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></Document></kml>
