@@ -7,8 +7,8 @@ window.MAPROAM_CONFIG={
  // Local desktop beta uses the same imagery endpoint as Android.
  // On a public host set a licensed imageryUrl/imageryAttribution yourself.
  enableLocalDemoImagery:true,
- imageryUrl:'',
- imageryAttribution:'',
+ imageryUrl:'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+imageryAttribution:'Esri, Vantor, Earthstar Geographics, GIS User Community',
  imageryMaxNativeZoom:19,
  // Example authorized service URL template: .../tile/{z}/{y}/{x}?token=PUBLIC_TOKEN
  // Public release: provide licensed URLs with {lat}, {lon}; kind 'elevation' or 'topodata'.
